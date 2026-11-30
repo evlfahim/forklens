@@ -39,5 +39,5 @@ VS Code extension: the core (scan + status engine + store) lives in a plain Type
 - [x] 10. Write README: how to install/run locally, how to run the VS Code extension, and how to turn the core into a plugin
 - [x] 11. Copy static assets into dist/ during build so `npm start` serves the UI
 - [x] 12. Surface forks as items with stale-branch detection (idle-days threshold) and one-line status/next-action lines
-- [ ] 13. Make the curl fallback fetch PR detail (checks, reviewDecision, mergeable) or clearly degrade the status line when data is missing
+- [x] 13. Make the curl fallback fetch PR detail (checks, reviewDecision, mergeable) or clearly degrade the status line when data is missing
 - [ ] 14. Make the VS Code extension resilient to a missing root dist/ (build core on install or bundle it)
