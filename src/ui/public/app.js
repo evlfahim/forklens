@@ -42,7 +42,8 @@ function render() {
   const st = statuses(d);
   const prs = latest?.prs ?? [];
   const forks = latest?.forks ?? [];
-  const errors = [...(latest?.errors ?? []), ...(d?.error ? [d.error] : [])];
+  const warnings = [...(d?.warnings ?? []), ...(latest?.errors ?? []), ...(d?.error ? [d.error] : [])];
+  const errors = [...new Set(warnings)];
 
   document.getElementById("lastScan").textContent = latest?.scannedAt ? `Last scan: ${new Date(latest.scannedAt).toLocaleString()}` : "No scan yet";
 

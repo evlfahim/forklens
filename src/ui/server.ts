@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { scan } from "../core/scanner.js";
 import { classifyAll } from "../core/status.js";
 import { loadStore, recordScan, getLatest, getHistory, defaultStorePath } from "../core/store.js";
+import { computeWarnings } from "../core/warnings.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -26,15 +27,24 @@ function sendJson(res: any, status: number, body: any) {
 
 async function handleApi(req: any, res: any, url: URL): Promise<boolean> {
   if (req.method === "GET" && url.pathname === "/api/data") {
-    const latest = await getLatest(STORE_PATH);
-    const store = await loadStore(STORE_PATH);
-    const statuses = latest?.statuses ?? {};
-    sendJson(res, 200, { latest, statuses, historyCount: store.scans.length, storePath: STORE_PATH });
+    try {
+      const latest = await getLatest(STORE_PATH);
+      const store = await loadStore(STORE_PATH);
+      const statuses = latest?.statuses ?? {};
+      const warnings = computeWarnings(latest);
+      sendJson(res, 200, { latest, statuses, historyCount: store.scans.length, storePath: STORE_PATH, warnings });
+    } catch (e: any) {
+      sendJson(res, 200, { latest: null, statuses: {}, historyCount: 0, storePath: STORE_PATH, warnings: [`Store unreadable: ${e?.message ?? String(e)}`] });
+    }
     return true;
   }
   if (req.method === "GET" && url.pathname === "/api/history") {
-    const history = await getHistory(STORE_PATH, 20);
-    sendJson(res, 200, { history });
+    try {
+      const history = await getHistory(STORE_PATH, 20);
+      sendJson(res, 200, { history });
+    } catch (e: any) {
+      sendJson(res, 200, { history: [], error: e?.message ?? String(e) });
+    }
     return true;
   }
   if (req.method === "POST" && url.pathname === "/api/scan") {
@@ -44,9 +54,10 @@ async function handleApi(req: any, res: any, url: URL): Promise<boolean> {
       const statusMap: Record<number, any> = {};
       result.prs.forEach((p, i) => { statusMap[p.number] = statuses[i]; });
       await recordScan(STORE_PATH, result, statusMap);
-      sendJson(res, 200, { latest: { ...result, statuses: statusMap }, statuses: statusMap });
+      const latest = { ...result, statuses: statusMap };
+      sendJson(res, 200, { latest, statuses: statusMap, warnings: computeWarnings(latest) });
     } catch (e: any) {
-      sendJson(res, 200, { error: e?.message ?? String(e), latest: null, statuses: {} });
+      sendJson(res, 200, { error: e?.message ?? String(e), latest: null, statuses: {}, warnings: [`Scan failed: ${e?.message ?? String(e)}`] });
     }
     return true;
   }
