@@ -1,5 +1,5 @@
 const state = { data: null, filter: "", statusFilter: "all", sort: "priority" };
-const PRIORITY = { blocked: 0, draft: 1, stale: 2, ready: 3, merged: 4, closed: 5 };
+const PRIORITY = { blocked: 0, draft: 1, stale: 2, ready: 3, active: 4, merged: 5, closed: 6 };
 
 async function api(path, opts) {
   const r = await fetch(path, opts);
@@ -18,12 +18,12 @@ async function doScan() {
   try {
     const d = await api("/api/scan", { method: "POST" });
     if (d.latest) {
-      state.data = { latest: d.latest, statuses: d.statuses, historyCount: (state.data?.historyCount ?? 0) + 1 };
+      state.data = { latest: d.latest, statuses: d.statuses, forkStatuses: d.forkStatuses, historyCount: (state.data?.historyCount ?? 0) + 1 };
     } else {
-      state.data = { latest: null, statuses: {}, historyCount: state.data?.historyCount ?? 0, error: d.error };
+      state.data = { latest: null, statuses: {}, forkStatuses: [], historyCount: state.data?.historyCount ?? 0, error: d.error };
     }
   } catch (e) {
-    state.data = { latest: null, statuses: {}, historyCount: state.data?.historyCount ?? 0, error: String(e) };
+    state.data = { latest: null, statuses: {}, forkStatuses: [], historyCount: state.data?.historyCount ?? 0, error: String(e) };
   } finally {
     btn.disabled = false; btn.textContent = "Scan now";
     render();
@@ -36,10 +36,17 @@ function statuses(d) {
   return d.latest.statuses ?? {};
 }
 
+function forkStatuses(d) {
+  if (!d?.latest) return [];
+  if (d.forkStatuses && d.forkStatuses.length) return d.forkStatuses;
+  return d.latest.forkStatuses ?? [];
+}
+
 function render() {
   const d = state.data;
   const latest = d?.latest;
   const st = statuses(d);
+  const fst = forkStatuses(d);
   const prs = latest?.prs ?? [];
   const forks = latest?.forks ?? [];
   const warnings = [...(d?.warnings ?? []), ...(latest?.errors ?? []), ...(d?.error ? [d.error] : [])];
@@ -47,12 +54,9 @@ function render() {
 
   document.getElementById("lastScan").textContent = latest?.scannedAt ? `Last scan: ${new Date(latest.scannedAt).toLocaleString()}` : "No scan yet";
 
-  // summary
-  const counts = { ready:0, blocked:0, draft:0, stale:0, merged:0, closed:0 };
-  for (const p of prs) {
-    const s = st[p.number]?.status ?? "blocked";
-    counts[s] = (counts[s] ?? 0) + 1;
-  }
+  const counts = { ready:0, blocked:0, draft:0, stale:0, merged:0, closed:0, active:0 };
+  for (const p of prs) { const s = st[p.number]?.status ?? "blocked"; counts[s] = (counts[s] ?? 0) + 1; }
+  for (const f of forks) { const s = fst[forks.indexOf(f)]?.status ?? "active"; counts[s] = (counts[s] ?? 0) + 1; }
   document.getElementById("summary").innerHTML = `
     <div class="stat"><div class="n">${prs.length}</div><div class="l">PRs</div></div>
     <div class="stat"><div class="n">${forks.length}</div><div class="l">Forks</div></div>
@@ -62,37 +66,54 @@ function render() {
     <div class="stat"><div class="n">${counts.stale}</div><div class="l">Stale</div></div>
   `;
 
-  // errors
   document.getElementById("errors").innerHTML = errors.map(e => `<div class="error">⚠ ${escapeHtml(e)}</div>`).join("");
 
-  // list
-  let items = prs.map(p => ({ pr: p, st: st[p.number] }));
+  let items = [
+    ...prs.map(p => ({ kind: "pr", pr: p, st: st[p.number] })),
+    ...forks.map((f, i) => ({ kind: "fork", fork: f, st: fst[i] })),
+  ];
   if (state.statusFilter !== "all") items = items.filter(i => (i.st?.status ?? "blocked") === state.statusFilter);
   const q = state.filter.trim().toLowerCase();
-  if (q) items = items.filter(i => i.pr.title.toLowerCase().includes(q) || i.pr.author.toLowerCase().includes(q) || (i.st?.statusLine ?? "").toLowerCase().includes(q));
+  if (q) items = items.filter(i => {
+    const hay = i.kind === "pr" ? `${i.pr.title} ${i.pr.author} ${i.st?.statusLine ?? ""}` : `${i.fork.name} ${i.fork.owner} ${i.st?.statusLine ?? ""}`;
+    return hay.toLowerCase().includes(q);
+  });
 
   const sortFn = {
     priority: (a,b) => (PRIORITY[a.st?.status] ?? 9) - (PRIORITY[b.st?.status] ?? 9),
-    age: (a,b) => (b.st?.ageDays ?? -1) - (a.st?.ageDays ?? -1),
+    age: (a,b) => (b.st?.ageDays ?? b.st?.idleDays ?? -1) - (a.st?.ageDays ?? a.st?.idleDays ?? -1),
     idle: (a,b) => (b.st?.idleDays ?? -1) - (a.st?.idleDays ?? -1),
-    number: (a,b) => b.pr.number - a.pr.number,
+    number: (a,b) => (b.pr?.number ?? 0) - (a.pr?.number ?? 0),
   }[state.sort];
   items.sort(sortFn);
 
   const list = document.getElementById("list");
   if (!items.length) {
-    list.innerHTML = `<div class="empty">${prs.length ? "No PRs match the current filters." : "No scan data yet. Click “Scan now”."}</div>`;
+    list.innerHTML = `<div class="empty">${(prs.length || forks.length) ? "No items match the current filters." : "No scan data yet. Click “Scan now”."}</div>`;
   } else {
-    list.innerHTML = items.map(({pr, st}) => {
-      const status = st?.status ?? "blocked";
+    list.innerHTML = items.map(item => {
+      const status = item.st?.status ?? "blocked";
+      if (item.kind === "pr") {
+        const pr = item.pr, st2 = item.st;
+        return `<div class="item">
+          <span class="badge ${status}">${status}</span>
+          <div>
+            <div class="title"><a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener">#${pr.number} ${escapeHtml(pr.title)}</a></div>
+            <div class="status">${escapeHtml(st2?.statusLine ?? "—")}</div>
+            <div class="action">→ ${escapeHtml(st2?.nextAction ?? "—")}</div>
+          </div>
+          <div class="meta">@${escapeHtml(pr.author)}<br>${escapeHtml(pr.headRefName)} → ${escapeHtml(pr.baseRefName)}</div>
+        </div>`;
+      }
+      const f = item.fork, st2 = item.st;
       return `<div class="item">
-        <span class="badge ${status}">${status}</span>
+        <span class="badge ${status}">fork</span>
         <div>
-          <div class="title"><a href="${escapeHtml(pr.url)}" target="_blank" rel="noopener">#${pr.number} ${escapeHtml(pr.title)}</a></div>
-          <div class="status">${escapeHtml(st?.statusLine ?? "—")}</div>
-          <div class="action">→ ${escapeHtml(st?.nextAction ?? "—")}</div>
+          <div class="title"><a href="${escapeHtml(f.url)}" target="_blank" rel="noopener">${escapeHtml(f.owner)}/${escapeHtml(f.name)}</a></div>
+          <div class="status">${escapeHtml(st2?.statusLine ?? "—")}</div>
+          <div class="action">→ ${escapeHtml(st2?.nextAction ?? "—")}</div>
         </div>
-        <div class="meta">@${escapeHtml(pr.author)}<br>${escapeHtml(pr.headRefName)} → ${escapeHtml(pr.baseRefName)}</div>
+        <div class="meta">fork</div>
       </div>`;
     }).join("");
   }

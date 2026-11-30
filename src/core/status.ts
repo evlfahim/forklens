@@ -118,3 +118,37 @@ export function classifyPr(pr: PullRequest, opts: StatusOptions = {}): StatusRes
 export function classifyAll(prs: PullRequest[], opts: StatusOptions = {}): StatusResult[] {
   return prs.map((p) => classifyPr(p, opts));
 }
+
+export type ForkStatus = "stale" | "active";
+
+export interface ForkStatusResult {
+  status: ForkStatus;
+  statusLine: string;
+  nextAction: string;
+  idleDays: number | null;
+}
+
+export function classifyFork(fork: import("./types.js").Fork, opts: StatusOptions = {}): ForkStatusResult {
+  const now = opts.now ?? new Date();
+  const staleDays = opts.staleDays ?? 14;
+  const idleDays = daysBetween(fork.updatedAt, now);
+  const idle = idleDays === null ? "?" : `${idleDays}d`;
+  if (idleDays !== null && idleDays >= staleDays) {
+    return {
+      status: "stale",
+      statusLine: `stale fork · no activity for ${idle}`,
+      nextAction: `review fork ${fork.name} — archive or delete if abandoned`,
+      idleDays,
+    };
+  }
+  return {
+    status: "active",
+    statusLine: `active · last activity ${idle} ago`,
+    nextAction: "nothing — fork is active",
+    idleDays,
+  };
+}
+
+export function classifyForks(forks: import("./types.js").Fork[], opts: StatusOptions = {}): ForkStatusResult[] {
+  return forks.map((f) => classifyFork(f, opts));
+}

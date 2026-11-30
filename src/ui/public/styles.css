@@ -33,3 +33,5 @@ button:hover { filter:brightness(1.1); }
 .item .meta { color:var(--muted); font-size:11px; text-align:right; }
 footer { padding:0 24px 24px; }
 .empty { color:var(--muted); padding:40px 0; text-align:center; }
+.badge.active { color:var(--ok); border-color:#1f4d2e; background:#0f2417; }
+.badge.fork { color:#9ecbff; border-color:#1e3a5f; background:#0f1d2e; }

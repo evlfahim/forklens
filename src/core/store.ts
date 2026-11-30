@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import type { ScanResult } from "./types.js";
-import type { StatusResult } from "./status.js";
+import type { StatusResult, ForkStatusResult } from "./status.js";
 
 export interface StoredScan {
   scannedAt: string;
@@ -9,6 +9,7 @@ export interface StoredScan {
   prs: ScanResult["prs"];
   errors: string[];
   statuses?: Record<number, StatusResult>; // keyed by PR number
+  forkStatuses?: ForkStatusResult[]; // aligned with forks
 }
 
 export interface StoreData {
@@ -48,7 +49,8 @@ export async function recordScan(
   filePath: string,
   scan: ScanResult,
   statuses?: Record<number, StatusResult>,
-  opts: StoreOptions = {}
+  opts: StoreOptions = {},
+  forkStatuses?: ForkStatusResult[]
 ): Promise<StoreData> {
   const max = opts.maxScans ?? DEFAULT_MAX_SCANS;
   const store = await loadStore(filePath);
@@ -58,6 +60,7 @@ export async function recordScan(
     prs: scan.prs,
     errors: scan.errors,
     ...(statuses ? { statuses } : {}),
+    ...(forkStatuses ? { forkStatuses } : {}),
   };
   store.scans.push(entry);
   if (store.scans.length > max) store.scans = store.scans.slice(store.scans.length - max);

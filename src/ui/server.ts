@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { scan } from "../core/scanner.js";
-import { classifyAll } from "../core/status.js";
+import { classifyAll, classifyForks } from "../core/status.js";
 import { loadStore, recordScan, getLatest, getHistory, defaultStorePath } from "../core/store.js";
 import { computeWarnings } from "../core/warnings.js";
 
@@ -32,8 +32,9 @@ async function handleApi(req: any, res: any, url: URL): Promise<boolean> {
       const latest = await getLatest(STORE_PATH);
       const store = await loadStore(STORE_PATH);
       const statuses = latest?.statuses ?? {};
+      const forkStatuses = latest?.forkStatuses ?? [];
       const warnings = computeWarnings(latest);
-      sendJson(res, 200, { latest, statuses, historyCount: store.scans.length, storePath: STORE_PATH, warnings });
+      sendJson(res, 200, { latest, statuses, forkStatuses, historyCount: store.scans.length, storePath: STORE_PATH, warnings });
     } catch (e: any) {
       sendJson(res, 200, { latest: null, statuses: {}, historyCount: 0, storePath: STORE_PATH, warnings: [`Store unreadable: ${e?.message ?? String(e)}`] });
     }
@@ -54,9 +55,10 @@ async function handleApi(req: any, res: any, url: URL): Promise<boolean> {
       const statuses = classifyAll(result.prs);
       const statusMap: Record<number, any> = {};
       result.prs.forEach((p, i) => { statusMap[p.number] = statuses[i]; });
-      await recordScan(STORE_PATH, result, statusMap);
-      const latest = { ...result, statuses: statusMap };
-      sendJson(res, 200, { latest, statuses: statusMap, warnings: computeWarnings(latest) });
+      const forkStatuses = classifyForks(result.forks);
+      await recordScan(STORE_PATH, result, statusMap, {}, forkStatuses);
+      const latest = { ...result, statuses: statusMap, forkStatuses };
+      sendJson(res, 200, { latest, statuses: statusMap, forkStatuses, warnings: computeWarnings(latest) });
     } catch (e: any) {
       sendJson(res, 200, { error: e?.message ?? String(e), latest: null, statuses: {}, warnings: [`Scan failed: ${e?.message ?? String(e)}`] });
     }
