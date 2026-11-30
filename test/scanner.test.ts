@@ -6,7 +6,8 @@ const prs = readFileSync(new URL("./fixtures/prs.json", import.meta.url), "utf8"
 const forks = readFileSync(new URL("./fixtures/forks.json", import.meta.url), "utf8");
 
 const runner = async (args: string[]) => {
-  if (args[0] === "repo") return forks;
+  if (args[0] === "repo" && args[1] === "view") return "owner/repo";
+  if (args[0] === "api") return forks;
   if (args[0] === "pr") return prs;
   throw new Error("unexpected args: " + args.join(" "));
 };

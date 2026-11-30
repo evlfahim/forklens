@@ -5,7 +5,7 @@ import { classifyPr, classifyAll } from "../src/core/status.js";
 
 const prs = readFileSync(new URL("./fixtures/prs.json", import.meta.url), "utf8");
 const forks = readFileSync(new URL("./fixtures/forks.json", import.meta.url), "utf8");
-const runner = async (args: string[]) => (args[0] === "repo" ? forks : prs);
+const runner = async (args: string[]) => (args[0] === "repo" ? "owner/repo" : args[0] === "api" ? forks : prs);
 
 describe("status engine on fixture data", () => {
   it("classifies every fixture PR with a one-line status and next action", async () => {

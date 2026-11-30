@@ -7,8 +7,39 @@ const execFileAsync = promisify(execFile);
 export type Runner = (args: string[]) => Promise<string>;
 
 const defaultRunner: Runner = async (args) => {
-  const { stdout } = await execFileAsync("gh", args, { maxBuffer: 32 * 1024 * 1024 });
-  return stdout;
+  try {
+    const { stdout } = await execFileAsync("gh", args, { maxBuffer: 32 * 1024 * 1024 });
+    return stdout;
+  } catch (e: any) {
+    // gh is installed but unauthenticated (or missing): fall back to unauthenticated
+    // curl against the GitHub REST API so scans still work in offline/CI sandboxes.
+    if (args[0] === "api") {
+      const { stdout } = await execFileAsync("curl", ["-sf", `https://api.github.com/${args[1]}`], { maxBuffer: 32 * 1024 * 1024 });
+      return stdout;
+    }
+    if (args[0] === "repo" && args[1] === "view") {
+      // repo view: derive from git remote
+      try {
+        const { stdout } = await execFileAsync("git", ["remote", "get-url", "origin"], { maxBuffer: 1024 * 1024 });
+        const m = stdout.trim().match(/github\.com[/:]([^/]+)\/([^/.]+?)(?:\.git)?$/);
+        if (m) return `${m[1]}/${m[2]}`;
+      } catch {}
+      throw e;
+    }
+    if (args[0] === "pr" && args.includes("--repo")) {
+      const repo = args[args.indexOf("--repo") + 1];
+      const limit = Number(args[args.indexOf("--limit") + 1] ?? 50);
+      const { stdout } = await execFileAsync("curl", ["-sf", `https://api.github.com/repos/${repo}/pulls?state=all&per_page=${limit}&sort=updated&direction=desc`], { maxBuffer: 32 * 1024 * 1024 });
+      const arr = JSON.parse(stdout);
+      return JSON.stringify(arr.map((p: any) => ({
+        number: p.number, title: p.title, url: p.html_url, state: String(p.state).toUpperCase(),
+        isDraft: !!p.draft, reviewDecision: null, mergeable: null, statusCheckRollup: null,
+        author: { login: p.user?.login }, headRefName: p.head?.ref, baseRefName: p.base?.ref,
+        createdAt: p.created_at, updatedAt: p.updated_at, comments: p.comments, reviewRequests: [],
+      })));
+    }
+    throw e;
+  }
 };
 
 function parseJson<T>(raw: string): T {
@@ -65,10 +96,20 @@ function normalizeFork(raw: any): Fork {
   return {
     name: raw.name ?? "",
     owner: raw.owner?.login ?? raw.owner ?? "",
-    url: raw.url ?? "",
+    url: raw.url ?? raw.html_url ?? "",
     isDefault: !!raw.isDefault,
-    updatedAt: raw.updatedAt ?? null,
+    updatedAt: raw.updatedAt ?? raw.updated_at ?? null,
   };
+}
+
+async function currentRepo(runner: Runner): Promise<string | null> {
+  try {
+    const raw = await runner(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"]);
+    const name = raw.trim();
+    return name || null;
+  } catch {
+    return null;
+  }
 }
 
 export async function scan(opts: ScannerOptions = {}, runner: Runner = defaultRunner): Promise<ScanResult> {
@@ -79,8 +120,13 @@ export async function scan(opts: ScannerOptions = {}, runner: Runner = defaultRu
   const prs: PullRequest[] = [];
 
   try {
-    const raw = await runner(["repo", "forks", "--json", "name,owner,url,isDefault,updatedAt", "--limit", String(limit), ...repoArgs]);
-    for (const f of parseJson<any[]>(raw)) forks.push(normalizeFork(f));
+    const repo = opts.repo ?? (await currentRepo(runner));
+    if (!repo) {
+      errors.push("forks: could not determine repository (pass repo or run inside a git repo)");
+    } else {
+      const raw = await runner(["api", `repos/${repo}/forks?per_page=${limit}`]);
+      for (const f of parseJson<any[]>(raw)) forks.push(normalizeFork(f));
+    }
   } catch (e: any) {
     errors.push(`forks: ${e?.message ?? String(e)}`);
   }
