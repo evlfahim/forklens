@@ -6,14 +6,20 @@
   "main": "dist/core/index.js",
   "types": "dist/core/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "dev": "tsx src/ui/server.ts",
     "start": "node dist/ui/server.js"
   },
-  "keywords": ["devtools", "vscode", "github", "prs", "forks"],
+  "keywords": [
+    "devtools",
+    "vscode",
+    "github",
+    "prs",
+    "forks"
+  ],
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^22.0.0",
