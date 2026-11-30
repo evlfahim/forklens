@@ -34,6 +34,6 @@ VS Code extension: the core (scan + status engine + store) lives in a plain Type
 - [x] 5. Build local web UI: summary header, filterable/sortable list, one-line status per item
 - [x] 6. Add fail-soft behavior: scan errors and stale data shown as warnings, never crash the UI
 - [x] 7. Write tests for the status engine and scanner with fixture data
-- [ ] 8. Add VS Code extension scaffold: package.json, thin extension.ts calling the core, webview/status bar
+- [x] 8. Add VS Code extension scaffold: package.json, thin extension.ts calling the core, webview/status bar
 - [ ] 9. Verify end-to-end: run scan against a real repo, check UI renders and next-action lines are correct
 - [ ] 10. Write README: how to install/run locally, how to run the VS Code extension, and how to turn the core into a plugin

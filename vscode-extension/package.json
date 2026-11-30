@@ -1,0 +1,57 @@
+{
+  "name": "forklens",
+  "displayName": "ForkLens",
+  "description": "Local-first fork/PR health: stale branches, blocked PRs, drafts, and the next action per item.",
+  "version": "0.1.0",
+  "publisher": "forklens",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "forklens.scan",
+        "title": "ForkLens: Scan forks & PRs"
+      },
+      {
+        "command": "forklens.openDashboard",
+        "title": "ForkLens: Open Dashboard"
+      }
+    ],
+    "configuration": {
+      "title": "ForkLens",
+      "properties": {
+        "forklens.repo": {
+          "type": "string",
+          "default": "",
+          "description": "Repository to scan (owner/name). Empty = current repo."
+        },
+        "forklens.staleDays": {
+          "type": "number",
+          "default": 14,
+          "description": "Idle days after which a PR is considered stale."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p ./tsconfig.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "forklens": "file:.."
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.6.0"
+  }
+}
