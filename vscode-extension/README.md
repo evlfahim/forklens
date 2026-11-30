@@ -15,6 +15,8 @@ Thin wrapper around the `forklens` core package (scan + status engine + store).
 npm install
 npm run build
 ```
+
+`npm install` runs a `postinstall` hook that builds the core (`dist/core/index.js`) if it is missing, and the extension also retries the build at runtime if the core import fails.
 Then press F5 in VS Code to launch an Extension Development Host.
 
 ## Packaging

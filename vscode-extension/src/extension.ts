@@ -14,7 +14,21 @@ let output: vscode.OutputChannel;
 let lastScan: { prs: any[]; statuses: any[]; errors: string[] } | null = null;
 
 async function loadCore(): Promise<Core> {
-  return (await import("forklens")) as unknown as Core;
+  try {
+    return (await import("forklens")) as unknown as Core;
+  } catch (e: any) {
+    // Core dist missing — attempt a build once, then retry.
+    output?.appendLine(`forklens core import failed (${e?.message ?? e}); attempting build…`);
+    try {
+      const { execSync } = await import("node:child_process");
+      const path = await import("node:path");
+      const root = path.resolve(__dirname, "..", "..");
+      execSync("npm run build", { cwd: root, stdio: "inherit", shell: process.platform === "win32" ? "cmd.exe" : "/bin/sh" });
+      return (await import("forklens")) as unknown as Core;
+    } catch (e2: any) {
+      throw new Error(`ForkLens core unavailable: ${e?.message ?? e} (build failed: ${e2?.message ?? e2})`);
+    }
+  }
 }
 
 function config() {
