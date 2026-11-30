@@ -31,9 +31,9 @@ const defaultRunner: Runner = async (args) => {
       const limit = Number(args[args.indexOf("--limit") + 1] ?? 50);
       const { stdout } = await execFileAsync("curl", ["-sf", `https://api.github.com/repos/${repo}/pulls?state=all&per_page=${limit}&sort=updated&direction=desc`], { maxBuffer: 32 * 1024 * 1024 });
       const arr = JSON.parse(stdout);
-      const out = [];
+      const out: any[] = [];
       for (const p of arr) {
-        const base = {
+        const base: any = {
           number: p.number, title: p.title, url: p.html_url, state: String(p.state).toUpperCase(),
           isDraft: !!p.draft, reviewDecision: null, mergeable: null, statusCheckRollup: null,
           author: { login: p.user?.login }, headRefName: p.head?.ref, baseRefName: p.base?.ref,
