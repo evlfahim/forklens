@@ -28,7 +28,7 @@ VS Code extension: the core (scan + status engine + store) lives in a plain Type
 
 ## Steps
 - [x] 1. Scaffold npm project: package.json, tsconfig, vitest, src/core and src/ui directories
-- [ ] 2. Implement core scanner: shell out to `gh` to list forks/PRs, normalize into a typed Fork/PR model
+- [x] 2. Implement core scanner: shell out to `gh` to list forks/PRs, normalize into a typed Fork/PR model
 - [ ] 3. Implement status engine: classify each PR (stale, blocked, draft, ready) and generate one-line status + next action
 - [ ] 4. Add local store: persist scan results and history to a local JSON/SQLite file
 - [ ] 5. Build local web UI: summary header, filterable/sortable list, one-line status per item

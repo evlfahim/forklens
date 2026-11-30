@@ -1,0 +1,4 @@
+[
+  {"number": 1, "title": "Add feature", "url": "https://example.com/pr/1", "state": "OPEN", "isDraft": false, "reviewDecision": "APPROVED", "mergeable": "MERGEABLE", "statusCheckRollup": [{"conclusion": "SUCCESS"}], "author": {"login": "alice"}, "headRefName": "feat", "baseRefName": "main", "createdAt": "2026-11-01T00:00:00Z", "updatedAt": "2026-11-29T00:00:00Z", "comments": 2, "reviewRequests": []},
+  {"number": 2, "title": "Fix bug", "url": "https://example.com/pr/2", "state": "OPEN", "isDraft": true, "reviewDecision": "REVIEW_REQUIRED", "mergeable": "CONFLICTING", "statusCheckRollup": [{"conclusion": "FAILURE"}], "author": {"login": "bob"}, "headRefName": "fix", "baseRefName": "main", "createdAt": "2026-11-20T00:00:00Z", "updatedAt": "2026-11-28T00:00:00Z", "comments": 0, "reviewRequests": [{"login": "carol"}]}
+]
