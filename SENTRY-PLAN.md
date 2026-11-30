@@ -27,7 +27,7 @@ TypeScript/Node (npm), local web UI served by a tiny Node server (no paid servic
 VS Code extension: the core (scan + status engine + store) lives in a plain TypeScript package with no VS Code imports; the extension is a thin shell that calls it and renders a webview/status bar. Wrapping as a plugin = import the core package and add a thin UI layer.
 
 ## Steps
-- [ ] 1. Scaffold npm project: package.json, tsconfig, vitest, src/core and src/ui directories
+- [x] 1. Scaffold npm project: package.json, tsconfig, vitest, src/core and src/ui directories
 - [ ] 2. Implement core scanner: shell out to `gh` to list forks/PRs, normalize into a typed Fork/PR model
 - [ ] 3. Implement status engine: classify each PR (stale, blocked, draft, ready) and generate one-line status + next action
 - [ ] 4. Add local store: persist scan results and history to a local JSON/SQLite file
