@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ForkLens</title>
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<header>
+  <h1>ForkLens</h1>
+  <div class="header-actions">
+    <button id="scanBtn">Scan now</button>
+    <span id="lastScan" class="muted"></span>
+  </div>
+</header>
+<section id="summary" class="summary"></section>
+<section id="errors" class="errors"></section>
+<section class="controls">
+  <input id="filter" type="search" placeholder="Filter by title, author, status…" />
+  <select id="statusFilter">
+    <option value="all">All statuses</option>
+    <option value="ready">Ready</option>
+    <option value="blocked">Blocked</option>
+    <option value="draft">Drafts</option>
+    <option value="stale">Stale</option>
+    <option value="merged">Merged</option>
+    <option value="closed">Closed</option>
+  </select>
+  <select id="sort">
+    <option value="priority">Sort: priority</option>
+    <option value="age">Sort: age</option>
+    <option value="idle">Sort: idle</option>
+    <option value="number">Sort: number</option>
+  </select>
+</section>
+<main id="list" class="list"></main>
+<footer class="muted" id="footer"></footer>
+<script src="/app.js"></script>
+</body>
+</html>

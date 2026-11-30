@@ -31,7 +31,7 @@ VS Code extension: the core (scan + status engine + store) lives in a plain Type
 - [x] 2. Implement core scanner: shell out to `gh` to list forks/PRs, normalize into a typed Fork/PR model
 - [x] 3. Implement status engine: classify each PR (stale, blocked, draft, ready) and generate one-line status + next action
 - [x] 4. Add local store: persist scan results and history to a local JSON/SQLite file
-- [ ] 5. Build local web UI: summary header, filterable/sortable list, one-line status per item
+- [x] 5. Build local web UI: summary header, filterable/sortable list, one-line status per item
 - [ ] 6. Add fail-soft behavior: scan errors and stale data shown as warnings, never crash the UI
 - [ ] 7. Write tests for the status engine and scanner with fixture data
 - [ ] 8. Add VS Code extension scaffold: package.json, thin extension.ts calling the core, webview/status bar
