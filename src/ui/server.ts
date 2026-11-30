@@ -11,6 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PORT = Number(process.env.PORT ?? 4317);
 const STORE_PATH = process.env.FORKLENS_STORE ?? defaultStorePath();
+const REPO = process.env.FORKLENS_REPO;
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -49,7 +50,7 @@ async function handleApi(req: any, res: any, url: URL): Promise<boolean> {
   }
   if (req.method === "POST" && url.pathname === "/api/scan") {
     try {
-      const result = await scan();
+      const result = await scan(REPO ? { repo: REPO } : {});
       const statuses = classifyAll(result.prs);
       const statusMap: Record<number, any> = {};
       result.prs.forEach((p, i) => { statusMap[p.number] = statuses[i]; });
