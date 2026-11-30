@@ -31,16 +31,72 @@ const defaultRunner: Runner = async (args) => {
       const limit = Number(args[args.indexOf("--limit") + 1] ?? 50);
       const { stdout } = await execFileAsync("curl", ["-sf", `https://api.github.com/repos/${repo}/pulls?state=all&per_page=${limit}&sort=updated&direction=desc`], { maxBuffer: 32 * 1024 * 1024 });
       const arr = JSON.parse(stdout);
-      return JSON.stringify(arr.map((p: any) => ({
-        number: p.number, title: p.title, url: p.html_url, state: String(p.state).toUpperCase(),
-        isDraft: !!p.draft, reviewDecision: null, mergeable: null, statusCheckRollup: null,
-        author: { login: p.user?.login }, headRefName: p.head?.ref, baseRefName: p.base?.ref,
-        createdAt: p.created_at, updatedAt: p.updated_at, comments: p.comments, reviewRequests: [],
-      })));
+      const out = [];
+      for (const p of arr) {
+        const base = {
+          number: p.number, title: p.title, url: p.html_url, state: String(p.state).toUpperCase(),
+          isDraft: !!p.draft, reviewDecision: null, mergeable: null, statusCheckRollup: null,
+          author: { login: p.user?.login }, headRefName: p.head?.ref, baseRefName: p.base?.ref,
+          createdAt: p.created_at, updatedAt: p.updated_at, comments: p.comments, reviewRequests: [],
+          detailAvailable: false,
+        };
+        try {
+          const detail = await fetchPrDetail(repo, p.number, p.head?.sha);
+          if (detail) {
+            base.reviewDecision = detail.reviewDecision;
+            base.mergeable = detail.mergeable;
+            base.statusCheckRollup = detail.checks;
+            base.reviewRequests = detail.reviewRequests;
+            base.detailAvailable = true;
+          }
+        } catch {}
+        out.push(base);
+      }
+      return JSON.stringify(out);
     }
     throw e;
   }
 };
+
+
+async function curlJson(url: string): Promise<any> {
+  const { stdout } = await execFileAsync("curl", ["-sf", url], { maxBuffer: 32 * 1024 * 1024 });
+  return JSON.parse(stdout);
+}
+
+async function fetchPrDetail(repo: string, number: number, headSha?: string): Promise<{
+  reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+  mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN" | null;
+  checks: any[] | null;
+  reviewRequests: string[];
+} | null> {
+  const pr = await curlJson(`https://api.github.com/repos/${repo}/pulls/${number}`);
+  const requested = Array.isArray(pr.requested_reviewers) ? pr.requested_reviewers.map((r: any) => r.login).filter(Boolean) : [];
+  let reviewDecision: any = null;
+  try {
+    const reviews = await curlJson(`https://api.github.com/repos/${repo}/pulls/${number}/reviews?per_page=100`);
+    const latest = new Map<string, string>();
+    for (const r of reviews) latest.set(r.user?.login ?? r.user?.login, r.state);
+    const states = [...latest.values()];
+    if (states.includes("CHANGES_REQUESTED")) reviewDecision = "CHANGES_REQUESTED";
+    else if (states.includes("APPROVED")) reviewDecision = "APPROVED";
+    else if (requested.length > 0) reviewDecision = "REVIEW_REQUIRED";
+  } catch {}
+  if (reviewDecision === null && requested.length > 0) reviewDecision = "REVIEW_REQUIRED";
+  let mergeable: any = null;
+  if (pr.mergeable === true) mergeable = "MERGEABLE";
+  else if (pr.mergeable === false) mergeable = "CONFLICTING";
+  else mergeable = "UNKNOWN";
+  let checks: any[] | null = null;
+  const sha = headSha ?? pr.head?.sha;
+  if (sha) {
+    try {
+      const runs = await curlJson(`https://api.github.com/repos/${repo}/commits/${sha}/check-runs?per_page=100`);
+      checks = (runs.check_runs ?? []).map((c: any) => ({ conclusion: (c.conclusion ?? c.status ?? "").toUpperCase() }));
+    } catch {}
+  }
+  return { reviewDecision, mergeable, checks, reviewRequests: requested };
+}
 
 function parseJson<T>(raw: string): T {
   return JSON.parse(raw) as T;
@@ -65,6 +121,7 @@ function normalizePr(raw: any): PullRequest {
   }
   const reviewDecision = raw.reviewDecision ?? null;
   const mergeable = raw.mergeable ?? null;
+  const detailAvailable = raw.detailAvailable ?? true;
   const isBlocked =
     mergeable === "CONFLICTING" ||
     checksStatus === "FAILURE" ||
@@ -89,6 +146,7 @@ function normalizePr(raw: any): PullRequest {
     reviewRequests: Array.isArray(raw.reviewRequests)
       ? raw.reviewRequests.map((r: any) => r.login ?? r)
       : [],
+    detailAvailable,
   };
 }
 

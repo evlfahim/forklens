@@ -8,7 +8,7 @@ const base: PullRequest = {
   reviewDecision: "APPROVED", mergeable: "MERGEABLE", checksStatus: "SUCCESS",
   author: "a", headRefName: "h", baseRefName: "main",
   createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-29T00:00:00Z",
-  comments: 0, reviewRequests: [],
+  comments: 0, reviewRequests: [], detailAvailable: true,
 };
 
 describe("classifyPr", () => {
@@ -46,5 +46,13 @@ describe("classifyPr", () => {
   it("merged/closed", () => {
     expect(classifyPr({ ...base, state: "merged" }, { now }).status).toBe("merged");
     expect(classifyPr({ ...base, state: "closed" }, { now }).status).toBe("closed");
+  });
+});
+
+describe("degraded detail", () => {
+  it("clearly degrades when detail is unavailable", () => {
+    const r = classifyPr({ ...base, detailAvailable: false, reviewDecision: null, mergeable: null, checksStatus: null }, { now });
+    expect(r.statusLine).toContain("detail unavailable");
+    expect(r.nextAction).toContain("detail unavailable");
   });
 });

@@ -31,7 +31,7 @@ describe("status engine on fixture data", () => {
       number: 9, title: "t", url: "", state: "open", isDraft: false, isBlocked: false,
       reviewDecision: "APPROVED", mergeable: "MERGEABLE", checksStatus: "SUCCESS",
       author: "a", headRefName: "h", baseRefName: "main",
-      createdAt: "not-a-date", updatedAt: null, comments: 0, reviewRequests: [],
+      createdAt: "not-a-date", updatedAt: null, comments: 0, reviewRequests: [], detailAvailable: true,
     }, { now: new Date("2026-11-30T00:00:00Z") });
     expect(r.ageDays).toBeNull();
     expect(r.idleDays).toBeNull();
@@ -43,7 +43,7 @@ describe("status engine on fixture data", () => {
       number: 1, title: "t", url: "", state: "open" as const, isDraft: false, isBlocked: false,
       reviewDecision: "APPROVED" as const, mergeable: "MERGEABLE" as const, checksStatus: "SUCCESS" as const,
       author: "a", headRefName: "h", baseRefName: "main",
-      createdAt: "2026-10-01T00:00:00Z", updatedAt: "2026-11-10T00:00:00Z", comments: 0, reviewRequests: [],
+      createdAt: "2026-10-01T00:00:00Z", updatedAt: "2026-11-10T00:00:00Z", comments: 0, reviewRequests: [], detailAvailable: true,
     };
     const now = new Date("2026-11-30T00:00:00Z");
     expect(classifyPr(pr, { now, staleDays: 7 }).status).toBe("stale");
@@ -55,7 +55,7 @@ describe("status engine on fixture data", () => {
       number: 1, title: "t", url: "", state: "open", isDraft: false, isBlocked: false,
       reviewDecision: "APPROVED", mergeable: "MERGEABLE", checksStatus: "PENDING",
       author: "a", headRefName: "h", baseRefName: "main",
-      createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-29T00:00:00Z", comments: 0, reviewRequests: [],
+      createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-29T00:00:00Z", comments: 0, reviewRequests: [], detailAvailable: true,
     }, { now: new Date("2026-11-30T00:00:00Z") });
     expect(r.status).toBe("blocked");
   });

@@ -58,6 +58,15 @@ export function classifyPr(pr: PullRequest, opts: StatusOptions = {}): StatusRes
 
   const stale = idleDays !== null && idleDays >= staleDays;
 
+  if (pr.detailAvailable === false) {
+    return {
+      status: "blocked",
+      statusLine: `detail unavailable · idle ${idle}`,
+      nextAction: "check CI status and review state (detail unavailable)",
+      ageDays, idleDays,
+    };
+  }
+
   if (pr.mergeable === "CONFLICTING") {
     return {
       status: "blocked",

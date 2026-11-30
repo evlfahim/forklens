@@ -23,6 +23,7 @@ export interface PullRequest {
   updatedAt: string | null;
   comments: number;
   reviewRequests: string[];
+  detailAvailable: boolean;
 }
 
 export interface ScanResult {

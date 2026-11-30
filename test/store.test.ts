@@ -25,7 +25,7 @@ function makeScan(n: number): ScanResult {
       number: 1, title: "t", url: "", state: "open", isDraft: false, isBlocked: false,
       reviewDecision: null, mergeable: null, checksStatus: null, author: "a",
       headRefName: "h", baseRefName: "main", createdAt: null, updatedAt: null,
-      comments: 0, reviewRequests: [],
+      comments: 0, reviewRequests: [], detailAvailable: true,
     }],
     errors: [],
   };
